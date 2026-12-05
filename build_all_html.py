@@ -307,6 +307,18 @@ def parse_blocks(lines):
 
 # ---------------------------------------------------------------- page specs -
 DOCUMENT_CONFIGS = {
+
+    "webauthn_rpid_hash_mitm_draft": {
+        "title": "Draft: Hash Substitution MITM Resistance in WebAuthn",
+        "badges": [
+            ("Working Draft - 5 December 2026", "bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold"),
+            ("CTAP 2.3 / WebAuthn Level 3", "bg-[var(--secondary)] text-[var(--secondary-foreground)]"),
+            ("Classical and Quantum Analysis", "bg-[var(--secondary)] text-[var(--secondary-foreground)]"),
+        ],
+        "desc": "Conditional RP ID and collected-client-data hash substitution, attacker preconditions, multi-target searches, and storage-constrained authenticator mitigations.",
+        "render_lead": True,
+        "section_id_fn": lambda num, title: f"section-{num}" if num else slug(title),
+    },
     "pq_mtc_attestation_proposal": {
         "title": "Post-Quantum WebAuthn Attestation Using Merkle Tree Certificates (mtc) and the mtcDebug Extension",
         "badges": [
