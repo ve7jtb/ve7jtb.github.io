@@ -152,6 +152,32 @@ First reuse suitable RP ID metadata already retained for discoverable-credential
 
 Capture the metadata at credential creation and integrity-protect it with the credential source. Existing credentials need a safe migration path; an arbitrary later request is not sufficient evidence of the original RP ID. These mitigations affect credential scoping. They do not alter clientDataHash, replace collected-client-data validation, or independently establish CNSA approval.
 
+### Future WebAuthn extension binding DBSC session keys
+
+A possible future client extension would bind Device Bound Session Credentials (DBSC) session establishment to the WebAuthn ceremony. This is a proposal, not a field or integration defined by current WebAuthn or DBSC specifications. DBSC provides session registration and refresh proofs; WebAuthn previously carried a Token Binding identifier in collected client data, a field now reserved in Level 3. [DBSC editor’s draft](https://w3c.github.io/webappsec-dbsc/) and [WebAuthn client data](https://www.w3.org/TR/webauthn-3/#sctn-collectedclientdata)
+
+Before producing the WebAuthn assertion, the browser would create or select the actual key intended for the pending DBSC session and insert its public key, or an unambiguous identifier with defined canonicalization and algorithm, into collected client data. The browser must populate this from its own key-management state; echoing an arbitrary RP-supplied key would not establish the binding.
+
+The RP would validate the ordinary WebAuthn fields and signature, require the DBSC registration key to match the key identified in the signed client data, verify possession of the corresponding private key, and issue a session bound to that same key. A policy requiring this protection must reject absent or mismatched binding data and prevent replacement or fallback from bypassing it. Browser and server changes are necessary; ordinary DBSC deployment does not provide this coupling.
+
+This would prevent an attacker from attaching its own DBSC key after relaying an otherwise unchanged assertion. The remaining hypothetical substitution would have to satisfy:
+
+```text
+Ca: challenge c, phishing origin, browser DBSC key KV
+Cv: challenge c, accepted legitimate origin, attacker DBSC key KA
+
+SHA-256(Ca) = SHA-256(Cv)
+DBSC registration must prove possession of KA.
+```
+
+The fixed single-use challenge, accepted origin and DBSC key binding must all pass validation. The attacker can prove possession of its own KA, so the extension adds a constraint on the client-data substitution rather than automatically adding an independent 256-bit barrier. For fixed Ca, it remains a constrained second-preimage problem; any jointly engineered collision alternative must establish sufficient admissible variation with the key binding included.
+
+A previously trusted session key that cannot be silently replaced could impose a further possession barrier. A stronger future variant could protect the browser-selected key binding through an independently stronger signed construction rather than only the existing SHA-256 client-data digest. Neither improvement should be assumed merely from adding a new JSON member.
+
+With the current CTAP clientDataHash interface retained, this proposal needs no additional persistent authenticator credential storage: the authenticator still receives a 32-byte digest. It adds browser session-key state, RP session-to-key records and client-data bytes. For example, a SHA-384 key identifier is 48 bytes, or 64 base64url characters, before JSON framing; this specifies a possible representation, not an independent strengthening of the enclosing SHA-256 binding. Existing DBSC state may be reusable.
+
+Under the paper’s ML-DSA-87 assumption for the WebAuthn credential, DBSC proof signatures and transport must still be assessed separately for quantum resistance. The extension does not by itself establish CNSA compliance.
+
 ## Limits of the post quantum claim
 
 **The 128-bit quantum figure applies to this hash-substitution route, not to the complete authentication system.** A sufficiently capable quantum attacker with the credential public key could instead attack RSA or elliptic-curve credential signatures using Shor’s algorithm, bypassing both hash searches. Those signature families are not quantum resistant. [NIST digital signature guidance](https://csrc.nist.gov/News/2023/nist-releases-fips-186-5-and-sp-800-186) [Shor’s algorithm](https://arxiv.org/abs/quant-ph/9508027)
