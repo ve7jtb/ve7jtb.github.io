@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Draft: Hash Substitution MITM Resistance in WebAuthn</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --foreground: #0f172a;
+      --card: #ffffff;
+      --content: #f1f5f9;
+      --border: #e2e8f0;
+      --muted-foreground: #475569;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #e2e8f0;
+      --secondary-foreground: #1e293b;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0b0f19;
+        --foreground: #f1f5f9;
+        --card: #111827;
+        --content: #1e293b;
+        --border: #334155;
+        --muted-foreground: #94a3b8;
+        --primary: #3b82f6;
+        --primary-foreground: #ffffff;
+        --secondary: #1e293b;
+        --secondary-foreground: #e2e8f0;
+      }
+    }
+    html {
+      scroll-behavior: smooth;
+    }
+    code, pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+    main td code, main th code, main li code, main p code {
+      background: var(--content);
+      padding: 0.1rem 0.3rem;
+      border-radius: 0.25rem;
+    }
+    main table td, main table th {
+      min-width: 6rem;
+    }
+  </style>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],ignoredTags:['script','noscript','style','textarea','pre','code'],ignoredClasses:['nokatex','mermaid'],throwOnError:false});"></script>
+  <script type="module">
+    import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+    mermaid.initialize({ startOnLoad: true, theme: window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "default", securityLevel: "loose" });
+  </script>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-6 md:p-10 leading-relaxed">
+
+  <!-- Header Banner -->
+  <header class="max-w-6xl mx-auto mb-8 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 md:p-8 shadow-sm">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="px-3 py-1 rounded-full text-xs bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold">Working Draft - 5 December 2026</span>
+        <span class="px-3 py-1 rounded-full text-xs bg-[var(--secondary)] text-[var(--secondary-foreground)]">CTAP 2.3 / WebAuthn Level 3</span>
+        <span class="px-3 py-1 rounded-full text-xs bg-[var(--secondary)] text-[var(--secondary-foreground)]">Classical and Quantum Analysis</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <a href="./webauthn_rpid_hash_mitm_draft.md" class="text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--primary)] hover:underline">Markdown Source (.md)</a>
+        <a href="./index.html" class="text-xs font-semibold text-[var(--primary)] hover:underline">&larr; Back to Index</a>
+      </div>
+    </div>
+    <h1 class="text-2xl md:text-3xl font-bold tracking-tight text-[var(--foreground)] mb-3">
+      Draft: Hash Substitution MITM Resistance in WebAuthn
+    </h1>
+    <p class="text-sm md:text-base text-[var(--muted-foreground)] mb-4">
+      Conditional RP ID and collected-client-data hash substitution, attacker preconditions, multi-target searches, and storage-constrained authenticator mitigations.
+    </p>
+
+    <div class="mb-6 space-y-4">
+<div class="rounded-xl border border-violet-500/40 bg-violet-500/5 p-4 text-sm space-y-2 my-3"><div class="text-xs font-bold uppercase tracking-wider text-violet-700 dark:text-violet-300">Important</div><p class="text-sm my-2"><strong>Working draft for discussion.</strong> This is a conditional security analysis and mitigation proposal, not a demonstrated exploit or an adopted FIDO or W3C specification.</p></div>
+<p class="text-sm my-2"><strong>Draft technical note · 5 December 2026</strong></p>
+<p class="text-sm my-2">A hypothetical man in the middle (MITM) could relay a WebAuthn challenge through an attacker-controlled HTTPS site if the attacker could defeat both RP ID scoping and the signed client-data origin binding. For a fixed victim RP ID, generic SHA-256 analysis gives approximately <strong>256-bit classical resistance and 128-bit quantum query resistance</strong> to this particular hash-substitution route. These figures are conditional on the model below; they do not establish equivalent security for WebAuthn as a whole.</p>
+    </div>
+
+    <!-- Quick Navigation Grid -->
+    <div class="pt-4 border-t border-[var(--border)]">
+      <div class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)] mb-3">
+        Specification Sections &amp; Quick Jump
+      </div>
+      <nav class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5 text-xs">
+        <a href="#scope-and-protocol-bindings" class="block p-2.5 rounded-xl bg-[var(--content)] hover:border-[var(--primary)] border border-[var(--border)] transition">
+          <div class="font-bold text-[var(--primary)]">Overview</div>
+          <div class="font-semibold text-[var(--foreground)] mt-0.5 truncate">Scope and protocol bindings</div>
+        </a>
+        <a href="#comparison-with-webauthn-validation" class="block p-2.5 rounded-xl bg-[var(--content)] hover:border-[var(--primary)] border border-[var(--border)] transition">
+          <div class="font-bold text-[var(--primary)]">Overview</div>
+          <div class="font-semibold text-[var(--foreground)] mt-0.5 truncate">Comparison with WebAuthn validation</div>
+        </a>
+        <a href="#attacker-preconditions" class="block p-2.5 rounded-xl bg-[var(--content)] hover:border-[var(--primary)] border border-[var(--border)] transition">
+          <div class="font-bold text-[var(--primary)]">Overview</div>
+          <div class="font-semibold text-[var(--foreground)] mt-0.5 truncate">Attacker preconditions</div>
+        </a>
+        <a href="#hypothetical-attack" class="block p-2.5 rounded-xl bg-[var(--content)] hover:border-[var(--primary)] border border-[var(--border)] transition">
+          <div class="font-bold text-[var(--primary)]">Overview</div>
+          <div class="font-semibold text-[var(--foreground)] mt-0.5 truncate">Hypothetical attack</div>
+        </a>
+        <a href="#domain-length-and-candidate-space" class="block p-2.5 rounded-xl bg-[var(--content)] hover:border-[var(--primary)] border border-[var(--border)] transition">
+          <div class="font-bold text-[var(--primary)]">Overview</div>
+          <div class="font-semibold text-[var(--foreground)] mt-0.5 truncate">Domain length and candidate space</div>
+        </a>
+        <a href="#classical-and-quantum-resistance" class="block p-2.5 rounded-xl bg-[var(--content)] hover:border-[var(--primary)] border border-[var(--border)] transition">
+          <div class="font-bold text-[var(--primary)]">Overview</div>
+          <div class="font-semibold text-[var(--foreground)] mt-0.5 truncate">Classical and quantum resistance</div>
+        </a>
+        <a href="#mitigations-for-authenticators-with-constrained-storage" class="block p-2.5 rounded-xl bg-[var(--content)] hover:border-[var(--primary)] border border-[var(--border)] transition">
+          <div class="font-bold text-[var(--primary)]">Overview</div>
+          <div class="font-semibold text-[var(--foreground)] mt-0.5 truncate">Mitigations for authenticators with constrained storage</div>
+        </a>
+        <a href="#limits-of-the-post-quantum-claim" class="block p-2.5 rounded-xl bg-[var(--content)] hover:border-[var(--primary)] border border-[var(--border)] transition">
+          <div class="font-bold text-[var(--primary)]">Overview</div>
+          <div class="font-semibold text-[var(--foreground)] mt-0.5 truncate">Limits of the post quantum claim</div>
+        </a>
+      </nav>
+    </div>
+
+    <!-- Complete Table of Contents (Collapsible / Expandable) -->
+    <details open class="mt-4 pt-4 border-t border-[var(--border)] group">
+      <summary class="cursor-pointer text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)] hover:text-[var(--primary)] flex items-center justify-between select-none">
+        <span>Detailed Table of Contents &amp; Subsections</span>
+        <span class="text-[10px] font-normal lowercase tracking-normal text-[var(--muted-foreground)] group-open:hidden">(click to expand)</span>
+        <span class="text-[10px] font-normal lowercase tracking-normal text-[var(--muted-foreground)] hidden group-open:inline">(click to collapse)</span>
+      </summary>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-3 text-xs">
+        <div class="space-y-3">
+          <ul class="space-y-2 text-[var(--muted-foreground)]">
+        <li>
+          <a href="#scope-and-protocol-bindings" class="font-semibold text-[var(--foreground)] hover:text-[var(--primary)]">Scope and protocol bindings</a>
+
+        </li>
+        <li>
+          <a href="#comparison-with-webauthn-validation" class="font-semibold text-[var(--foreground)] hover:text-[var(--primary)]">Comparison with WebAuthn validation</a>
+
+        </li>
+        <li>
+          <a href="#attacker-preconditions" class="font-semibold text-[var(--foreground)] hover:text-[var(--primary)]">Attacker preconditions</a>
+
+        </li>
+          </ul>
+        </div>
+        <div class="space-y-3">
+          <ul class="space-y-2 text-[var(--muted-foreground)]">
+        <li>
+          <a href="#hypothetical-attack" class="font-semibold text-[var(--foreground)] hover:text-[var(--primary)]">Hypothetical attack</a>
+
+        </li>
+        <li>
+          <a href="#domain-length-and-candidate-space" class="font-semibold text-[var(--foreground)] hover:text-[var(--primary)]">Domain length and candidate space</a>
+
+        </li>
+        <li>
+          <a href="#classical-and-quantum-resistance" class="font-semibold text-[var(--foreground)] hover:text-[var(--primary)]">Classical and quantum resistance</a>
+
+        </li>
+          </ul>
+        </div>
+        <div class="space-y-3">
+          <ul class="space-y-2 text-[var(--muted-foreground)]">
+        <li>
+          <a href="#mitigations-for-authenticators-with-constrained-storage" class="font-semibold text-[var(--foreground)] hover:text-[var(--primary)]">Mitigations for authenticators with constrained storage</a>
+          <div class="text-[11px] pl-3 space-y-0.5 mt-1 text-[var(--muted-foreground)]">
+            <div><a href="#storage-comparison" class="hover:underline">&sect;Storage comparison</a></div>
+            <div><a href="#discoverable-credentials-and-existing-display-storage" class="hover:underline">&sect;Discoverable credentials and existing display storage</a></div>
+            <div><a href="#length-and-suffix-effectiveness" class="hover:underline">&sect;Length and suffix effectiveness</a></div>
+            <div><a href="#compact-encoding-and-implementation" class="hover:underline">&sect;Compact encoding and implementation</a></div>
+          </div>
+        </li>
+        <li>
+          <a href="#limits-of-the-post-quantum-claim" class="font-semibold text-[var(--foreground)] hover:text-[var(--primary)]">Limits of the post quantum claim</a>
+
+        </li>
+          </ul>
+        </div>
+      </div>
+    </details>
+  </header>
+
+  <main class="max-w-6xl mx-auto space-y-10">
+
+    <!-- ===================================================================== -->
+    <!-- SECTION scope-and-protocol-bindings -->
+    <!-- ===================================================================== -->
+    <section id="scope-and-protocol-bindings" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 md:p-8 shadow-sm space-y-5 leading-relaxed">
+      <div class="border-b border-[var(--border)] pb-4">
+        
+        <h2 class="text-xl md:text-2xl font-bold text-[var(--foreground)] mt-1">Scope and protocol bindings</h2>
+      </div>
+<p class="text-sm my-2">This analysis considers authentication using CTAP 2.3 and WebAuthn Level 3, with an honest browser and an uncompromised authenticator. The attacker operates a phishing site rather than breaking TLS for the legitimate origin. The hash-substitution analysis assumes an unforgeable credential signature; an approved ML-DSA-87 implementation is the assumed signature option when assessing post-quantum hash binding independently of conventional signature attacks. Let H denote SHA-256, Rv the victim RP ID, Ra the attacker RP ID, c a fresh victim challenge, and C the exact bytes of clientDataJSON.</p>
+<div class="rounded-xl bg-[var(--content)] border border-[var(--border)] p-4 overflow-x-auto my-3"><div class="text-[10px] uppercase tracking-wider text-[var(--muted-foreground)] mb-2">text</div><pre class="text-xs leading-relaxed"><code>rpIdHash       = H(RP ID)
+clientDataHash = H(C)
+signature      = Sign(credentialKey, authenticatorData || H(C))</code></pre></div>
+<p class="text-sm my-2">Authenticator data includes rpIdHash. The RP verifies the signature and checks the expected RP ID hash, challenge, operation type, origin, and applicable cross-origin context. CollectedClientData contains an origin, not an explicit RP ID field. <a href="https://www.w3.org/TR/2026/REC-webauthn-3-20260825/#sctn-verifying-assertion" target="_blank" rel="noopener noreferrer" class="text-[var(--primary)] hover:underline">WebAuthn L3 §§5.8.1, 6.1 and 7.2</a></p>
+<p class="text-sm my-2">CTAP supplies the authenticator with an RP ID string and a host-computed clientDataHash. This attack specifically assumes that the relevant credential path accepts an RP ID based on its hash, with no additional comparison of the full RP ID that would reject Ra. It is not a claim that every authenticator or passkey provider uses only a hash for credential selection. <a href="https://fidoalliance.org/specs/fido-v2.3-ps-20260226/fido-client-to-authenticator-protocol-v2.3-ps-20260226.html#authenticatorGetAssertion" target="_blank" rel="noopener noreferrer" class="text-[var(--primary)] hover:underline">CTAP 2.3 §6.2</a></p>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION comparison-with-webauthn-validation -->
+    <!-- ===================================================================== -->
+    <section id="comparison-with-webauthn-validation" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 md:p-8 shadow-sm space-y-5 leading-relaxed">
+      <div class="border-b border-[var(--border)] pb-4">
+        
+        <h2 class="text-xl md:text-2xl font-bold text-[var(--foreground)] mt-1">Comparison with WebAuthn validation</h2>
+      </div>
+<p class="text-sm my-2">For authentication, WebAuthn Level 3 §7.2 requires the following client-data checks and cryptographic binding. Registration uses webauthn.create instead of webauthn.get. <a href="https://www.w3.org/TR/2026/REC-webauthn-3-20260825/#sctn-verifying-assertion" target="_blank" rel="noopener noreferrer" class="text-[var(--primary)] hover:underline">WebAuthn verification procedures</a></p>
+<div class="overflow-x-auto rounded-xl border border-[var(--border)] my-3 shadow-sm">
+<table class="w-full border-collapse text-xs">
+<thead><tr class="bg-[var(--content)] border-b border-[var(--border)]">
+<th class="p-3 font-semibold align-bottom text-left">Item</th>
+<th class="p-3 font-semibold align-bottom text-left">Verification</th>
+<th class="p-3 font-semibold align-bottom text-left">Consequence for substitution</th>
+</tr></thead><tbody class="divide-y divide-[var(--border)]">
+<tr>
+<td class="p-3 align-top text-left">type</td>
+<td class="p-3 align-top text-left">webauthn.get</td>
+<td class="p-3 align-top text-left">Preserve the operation</td>
+</tr>
+<tr>
+<td class="p-3 align-top text-left">challenge</td>
+<td class="p-3 align-top text-left">Match the issued challenge’s base64url encoding</td>
+<td class="p-3 align-top text-left">Preserve this ceremony’s c</td>
+</tr>
+<tr>
+<td class="p-3 align-top text-left">origin</td>
+<td class="p-3 align-top text-left">Accept only an expected origin</td>
+<td class="p-3 align-top text-left">Satisfy the RP’s policy</td>
+</tr>
+<tr>
+<td class="p-3 align-top text-left">crossOrigin</td>
+<td class="p-3 align-top text-left">If true, verify expected cross-origin use</td>
+<td class="p-3 align-top text-left">Preserve acceptable embedding context</td>
+</tr>
+<tr>
+<td class="p-3 align-top text-left">topOrigin</td>
+<td class="p-3 align-top text-left">If present, verify expected embedding origin</td>
+<td class="p-3 align-top text-left">Satisfy embedding policy</td>
+</tr>
+<tr>
+<td class="p-3 align-top text-left">Signed bytes</td>
+<td class="p-3 align-top text-left">Hash original clientDataJSON; verify signature over authData and hash</td>
+<td class="p-3 align-top text-left">Preserve the digest without reserialization</td>
+</tr>
+</tbody></table></div>
+<p class="text-sm my-2">Exact string allowlisting is one supported origin policy, not a universal requirement; structured policies are also allowed. Unknown fields and reordered keys must be tolerated for extensibility. <a href="https://www.w3.org/TR/2026/REC-webauthn-3-20260825/#sctn-collectedclientdata" target="_blank" rel="noopener noreferrer" class="text-[var(--primary)] hover:underline">WebAuthn §§5.8.1 and 13.4.9</a></p>
+<p class="text-sm my-2">Consequently, validating the semantic fields does not require byte-for-byte equality with one predetermined JSON serialization. Extra admissible bytes can remain available to a hypothetical hash search. A collision would still have to preserve all required semantic checks and the exact-byte digest.</p>
+<p class="text-sm my-2">The specification requires trusted random challenge generation and matching, and recommends adequate length and limited validity. This paper additionally assumes the RP enforces single use; the authenticator does not consume the server’s challenge. <a href="https://www.w3.org/TR/2026/REC-webauthn-3-20260825/#sctn-cryptographic-challenges" target="_blank" rel="noopener noreferrer" class="text-[var(--primary)] hover:underline">WebAuthn §13.4.3</a></p>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION attacker-preconditions -->
+    <!-- ===================================================================== -->
+    <section id="attacker-preconditions" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 md:p-8 shadow-sm space-y-5 leading-relaxed">
+      <div class="border-b border-[var(--border)] pb-4">
+        
+        <h2 class="text-xl md:text-2xl font-bold text-[var(--foreground)] mt-1">Attacker preconditions</h2>
+      </div>
+<ol class="list-decimal pl-6 space-y-2 text-sm my-2">
+<li><strong>A usable RP ID second preimage.</strong> Find Ra different from Rv with H(Ra) = H(Rv). Ra must be syntactically valid, under attacker control, and acceptable to the browser for the phishing origin. The attacker must be able to serve that origin with a trusted HTTPS certificate. An arbitrary binary SHA-256 preimage is insufficient.</li>
+<li><strong>A relayable victim session.</strong> Obtain the legitimate RP’s fresh, single-use challenge c and preserve its session state. Both client-data documents must contain that same c, encoded as required by WebAuthn; the attacker cannot vary it as a search parameter for this ceremony. Submit the completed response while c is valid and unused, and satisfy any preceding login requirements.</li>
+<li><strong>Access to the victim credential through the phishing request.</strong> The user has a suitable credential; browser, platform and authenticator processing permit its use under Ra. Obtain an allowed credential ID when necessary, or use an available discoverable-credential path.</li>
+<li><strong>User participation.</strong> Induce the required presence gesture and user verification. Successful PIN or biometric verification alone does not resolve the hash ambiguity assumed here.</li>
+<li><strong>Acceptable substituted client data.</strong> For the exact origin allowlist policy analyzed here, produce client-data bytes whose origin exactly matches an entry in the target RP’s allowlist and whose challenge is the outstanding c. Their digest must equal that of the browser-produced attacker-origin bytes. Arbitrary domains, ports, lookalike origins or suffix matches outside that policy do not qualify. Every other field checked by the RP must remain acceptable. Exact allowlisting is an assumption of this attack model; WebAuthn also permits other policies for determining expected origins.</li>
+</ol>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION hypothetical-attack -->
+    <!-- ===================================================================== -->
+    <section id="hypothetical-attack" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 md:p-8 shadow-sm space-y-5 leading-relaxed">
+      <div class="border-b border-[var(--border)] pb-4">
+        
+        <h2 class="text-xl md:text-2xl font-bold text-[var(--foreground)] mt-1">Hypothetical attack</h2>
+      </div>
+<p class="text-sm my-2">First, the attacker finds Ra satisfying H(Ra) = H(Rv), potentially before contacting a victim. Next, the attacker obtains c from the legitimate RP and requests authentication on the phishing site using Ra and c.</p>
+<p class="text-sm my-2">Under the credential-scoping assumption, the authenticator selects the victim credential. The browser creates Ca containing the phishing origin and c. The authenticator returns A and a signature over A || H(Ca). Because A contains H(Ra), the victim RP’s expected RP ID hash matches.</p>
+<p class="text-sm my-2">Directly relaying Ca fails origin validation. To complete the attack, the attacker substitutes Cv whose origin exactly matches a value accepted by the legitimate RP and whose challenge equals the same outstanding, single-use c, with H(Cv) = H(Ca). The original signature then verifies unchanged. The attacker submits A, the signature, credential identifiers and Cv to the preserved victim session while c remains valid and unused. Success remains conditional on every other RP check passing.</p>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION domain-length-and-candidate-space -->
+    <!-- ===================================================================== -->
+    <section id="domain-length-and-candidate-space" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 md:p-8 shadow-sm space-y-5 leading-relaxed">
+      <div class="border-b border-[var(--border)] pb-4">
+        
+        <h2 class="text-xl md:text-2xl font-bold text-[var(--foreground)] mt-1">Domain length and candidate space</h2>
+      </div>
+<p class="text-sm my-2">DNS limits each label to 63 octets and the complete uncompressed wire-format name to 255 octets, including length bytes and the root label. For ordinary ASCII hostnames this permits at most 253 characters including separating dots, without the final root dot, or 254 with it. IDN limits apply to the encoded ASCII labels. <a href="https://www.rfc-editor.org/rfc/rfc9499.html#section-2" target="_blank" rel="noopener noreferrer" class="text-[var(--primary)] hover:underline">RFC 9499 §2</a></p>
+<p class="text-sm my-2">These DNS limits should not be confused with a universal browser parsing limit: the URL Standard permits non-strict parsing without DNS-length verification. The attack need not depend on that behavior; the candidate family below stays within valid DNS syntax and length. <a href="https://url.spec.whatwg.org/#idna" target="_blank" rel="noopener noreferrer" class="text-[var(--primary)] hover:underline">WHATWG URL Standard §3.3</a></p>
+<p class="text-sm my-2">The candidate space must be counted after browser domain normalization to lowercase ASCII. Uppercase and lowercase spellings of the same host do not supply distinct hash candidates in this model; the search must hash the normalized RP ID bytes actually passed to the authenticator. <a href="https://url.spec.whatwg.org/#idna" target="_blank" rel="noopener noreferrer" class="text-[var(--primary)] hover:underline">WHATWG URL processing</a> and <a href="https://www.unicode.org/reports/tr46/#Validity_Criteria" target="_blank" rel="noopener noreferrer" class="text-[var(--primary)] hover:underline">UTS #46 validity criteria</a> apply. Consider Ra = L.S, where S is a sufficiently short real domain controlled by the attacker and L is a 63-character label drawn only from lowercase a–z. With S no longer than 189 ASCII characters, every such candidate fits the overall DNS length limit. There are 26^63 ≈ 2^296.13 distinct candidates under this one owned suffix, already more than the 2^256 possible SHA-256 outputs. This calculation already excludes case variants; lowercase normalization does not reduce it further.</p>
+<p class="text-sm my-2">Under the ideal-hash model, that family has approximately 2^40.13 expected matches for a fixed victim digest, with overwhelming probability of at least one match. Searching for a match still requires about 2^256 classical evaluations or 2^128 ideal quantum queries. The 296-bit candidate space is not 296-bit attack resistance; it establishes ample room for a valid preimage. If a more restricted family has N candidates, its probability of containing a match is approximately 1 − exp(−N/2^256).</p>
+<p class="text-sm my-2">The attacker can hash candidate strings offline without registering each subdomain or requesting a certificate for each trial. After finding a match, the attacker can provision that name under S. An appropriate wildcard certificate for *.S can also cover these single-label names; TLS wildcard matching covers one label. <a href="https://www.rfc-editor.org/rfc/rfc9525.html#section-6.3" target="_blank" rel="noopener noreferrer" class="text-[var(--primary)] hover:underline">RFC 9525 §6.3</a></p>
+<p class="text-sm my-2">Thus the maximum domain length does not, by itself, prevent a usable RP ID preimage or change the generic exponents. Browser, platform, authenticator and certificate acceptance still need to be established for the chosen name. This candidate-space calculation does not relax the exact accepted origin or fixed single-use challenge requirements for substituted client data.</p>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION classical-and-quantum-resistance -->
+    <!-- ===================================================================== -->
+    <section id="classical-and-quantum-resistance" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 md:p-8 shadow-sm space-y-5 leading-relaxed">
+      <div class="border-b border-[var(--border)] pb-4">
+        
+        <h2 class="text-xl md:text-2xl font-bold text-[var(--foreground)] mt-1">Classical and quantum resistance</h2>
+      </div>
+<p class="text-sm my-2">The following estimates assume a single fixed victim RP ID, ideal generic hash behavior, sufficiently large usable candidate spaces, and short protocol messages. They measure hash evaluations or quantum oracle queries, not elapsed time or total hardware cost. SHA-256 has 256-bit preimage strength and approximately 256-bit second-preimage strength for short inputs; its generic classical collision strength is 128 bits. <a href="https://csrc.nist.gov/Projects/Hash-Functions" target="_blank" rel="noopener noreferrer" class="text-[var(--primary)] hover:underline">NIST hash security strengths</a></p>
+<div class="overflow-x-auto rounded-xl border border-[var(--border)] my-3 shadow-sm">
+<table class="w-full border-collapse text-xs">
+<thead><tr class="bg-[var(--content)] border-b border-[var(--border)]">
+<th class="p-3 font-semibold align-bottom text-left">Search problem</th>
+<th class="p-3 font-semibold align-bottom text-left">Classical work</th>
+<th class="p-3 font-semibold align-bottom text-left">Ideal quantum queries</th>
+</tr></thead><tbody class="divide-y divide-[var(--border)]">
+<tr>
+<td class="p-3 align-top text-left">Fixed Rv to usable Ra with the same digest</td>
+<td class="p-3 align-top text-left">About 2^256</td>
+<td class="p-3 align-top text-left">About 2^128</td>
+</tr>
+<tr>
+<td class="p-3 align-top text-left">Fixed Ca to acceptable Cv with the same digest</td>
+<td class="p-3 align-top text-left">About 2^256</td>
+<td class="p-3 align-top text-left">About 2^128</td>
+</tr>
+<tr>
+<td class="p-3 align-top text-left">Jointly engineered Ca and Cv with fixed c and an exactly accepted Cv origin, if sufficient remaining freedom exists</td>
+<td class="p-3 align-top text-left">Birthday scale, about 2^128</td>
+<td class="p-3 align-top text-left">Collision/claw scale, about 2^(256/3)</td>
+</tr>
+<tr>
+<td class="p-3 align-top text-left">Complete route against a fixed Rv</td>
+<td class="p-3 align-top text-left">Dominated by about 2^256</td>
+<td class="p-3 align-top text-left">Dominated by about 2^128</td>
+</tr>
+</tbody></table></div>
+<p class="text-sm my-2">Grover search supplies the ideal square-root reduction for a fixed hash target. Actual reversible SHA-256 circuits and fault tolerance add substantial costs. <a href="https://arxiv.org/abs/1603.09383" target="_blank" rel="noopener noreferrer" class="text-[var(--primary)] hover:underline">Amy et al., quantum preimage resource analysis</a></p>
+<p class="text-sm my-2">The third row is a conditional alternative to fixing Ca first, with c fixed in both documents and the origin in Cv exactly matching an RP-accepted value. Only remaining admissible bytes provide search freedom: for example, browser-producible phishing origins under Ra on one side and additional data accepted by the RP on the other. Neither a new challenge nor an arbitrary legitimate-side origin is a free search parameter. Sufficient remaining input freedom and faithful prediction of browser serialization must be established before applying the collision estimates. Generic quantum collision/claw algorithms explain the theoretical exponent; they do not demonstrate a practical WebAuthn attack. <a href="https://arxiv.org/abs/quant-ph/9705002" target="_blank" rel="noopener noreferrer" class="text-[var(--primary)] hover:underline">Brassard, Høyer and Tapp</a></p>
+<p class="text-sm my-2">The two barriers do not multiply. In the fixed-Ca model, an illustrative classical sum is 2^256 + 2^256 = 2^257; asymptotically this remains Θ(2^256), conventionally described as 256-bit resistance. Quantum query costs likewise remain Θ(2^128). Engineering both client-data inputs could reduce that stage, but does not remove the fixed-Rv search.</p>
+<p class="text-sm my-2">A list of M distinct target RP ID hashes gives a limited advantage if a match against any one target is sufficient. A candidate domain can be compared with the whole list, reducing generic classical search to about 2^256/M evaluations and ideal quantum search to about 2^128/√M queries, assuming efficient target-set lookup. The savings are log2(M) classical bits or half that number in quantum query bits. For 100 targets, the first RP ID match costs about 2^249.36 classically or 2^124.68 quantum queries: savings of only 6.64 and 3.32 bits, respectively. This estimates finding the first match, not matches for every listed RP.</p>
+<p class="text-sm my-2">That static RP ID target list provides no corresponding speedup for substituting the client data of a fixed captured assertion. Its digest is bound to a particular fresh, single-use challenge and the substituted origin must exactly match an origin accepted by that RP. The RP ID search result is reusable, but it supplies no reusable client-data substitution across fresh ceremonies. In the fixed-Ca model, client-data second-preimage work therefore remains about 2^256 classically or 2^128 ideal quantum queries and dominates the complete attack. The separately discussed collision alternative still requires sufficient remaining admissible variation for that particular challenge.</p>
+<p class="text-sm my-2">The Ra result can be reused against the same RP. Client-data work generally depends on each fresh, single-use challenge and must finish while that challenge remains valid and unused. Single use prevents reuse after consumption; it does not limit the number of offline candidate hashes computed before submission. A newly issued challenge changes both client-data search spaces. Candidate restrictions can make a search harder or leave no usable solution; the estimates are not guarantees of feasibility.</p>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION mitigations-for-authenticators-with-constrained-storage -->
+    <!-- ===================================================================== -->
+    <section id="mitigations-for-authenticators-with-constrained-storage" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 md:p-8 shadow-sm space-y-5 leading-relaxed">
+      <div class="border-b border-[var(--border)] pb-4">
+        
+        <h2 class="text-xl md:text-2xl font-bold text-[var(--foreground)] mt-1">Mitigations for authenticators with constrained storage</h2>
+      </div>
+<p class="text-sm my-2">An authenticator receiving the complete RP ID could supplement its stored SHA-256 digest with exact metadata captured at credential creation. These are proposed defenses; suffix-based comparisons require addressing CTAP 2.3 §6.8.7’s prohibition on comparing truncated RP IDs. The proposals retain the standardized assertion format and normal rpIdHash, while adding credential-selection checks under an amended or clarified specification.</p>
+<h3 id="storage-comparison" class="text-lg font-semibold pt-4 border-t border-[var(--border)] text-[var(--foreground)]">Storage comparison</h3>
+<p class="text-sm my-2">The following costs are logical bytes per credential measured against a baseline containing only the existing 32-byte rpIdHash and no reusable RP ID text. They are not necessarily incremental costs for discoverable credentials, which may already retain RP ID text for credential management. Let m be the original normalized ASCII RP ID length and n a fixed suffix-buffer capacity. Counts exclude allocator alignment, record headers and integrity-protection overhead. Reuse existing equivalent metadata; the discoverable-credential comparison below gives the incremental view.</p>
+<div class="overflow-x-auto rounded-xl border border-[var(--border)] my-3 shadow-sm">
+<table class="w-full border-collapse text-xs">
+<thead><tr class="bg-[var(--content)] border-b border-[var(--border)]">
+<th class="p-3 font-semibold align-bottom text-left">Stored information</th>
+<th class="p-3 font-semibold align-bottom text-left">Additional bytes</th>
+<th class="p-3 font-semibold align-bottom text-left">Total including rpIdHash</th>
+<th class="p-3 font-semibold align-bottom text-left">Benefit and limit</th>
+</tr></thead><tbody class="divide-y divide-[var(--border)]">
+<tr>
+<td class="p-3 align-top text-left">Hash only</td>
+<td class="p-3 align-top text-left">0</td>
+<td class="p-3 align-top text-left">32</td>
+<td class="p-3 align-top text-left">Baseline hash-based scoping</td>
+</tr>
+<tr>
+<td class="p-3 align-top text-left">Original RP ID length</td>
+<td class="p-3 align-top text-left">1</td>
+<td class="p-3 align-top text-left">33</td>
+<td class="p-3 align-top text-left">Prevents a longer candidate expanding the search space; weaker for long RP IDs</td>
+</tr>
+<tr>
+<td class="p-3 align-top text-left">Suffix only, capacity n</td>
+<td class="p-3 align-top text-left">n</td>
+<td class="p-3 align-top text-left">32 + n</td>
+<td class="p-3 align-top text-left">Can enforce a DNS boundary; otherwise variable-length prefixes remain possible</td>
+</tr>
+<tr>
+<td class="p-3 align-top text-left">Original length and 16-byte suffix</td>
+<td class="p-3 align-top text-left">17</td>
+<td class="p-3 align-top text-left">49</td>
+<td class="p-3 align-top text-left">Restricts length and retains a short suffix</td>
+</tr>
+<tr>
+<td class="p-3 align-top text-left">Original length and 24-byte suffix</td>
+<td class="p-3 align-top text-left">25</td>
+<td class="p-3 align-top text-left">57</td>
+<td class="p-3 align-top text-left">Larger suffix at modest additional cost</td>
+</tr>
+<tr>
+<td class="p-3 align-top text-left">Original length and 32-byte suffix</td>
+<td class="p-3 align-top text-left">33</td>
+<td class="p-3 align-top text-left">65</td>
+<td class="p-3 align-top text-left">Recommended starting point when this budget is available</td>
+</tr>
+<tr>
+<td class="p-3 align-top text-left">Original length and 48-byte suffix</td>
+<td class="p-3 align-top text-left">49</td>
+<td class="p-3 align-top text-left">81</td>
+<td class="p-3 align-top text-left">Extends protection to longer domain suffixes</td>
+</tr>
+<tr>
+<td class="p-3 align-top text-left">Original length and full RP ID</td>
+<td class="p-3 align-top text-left">m + 1, at most 254</td>
+<td class="p-3 align-top text-left">m + 33, at most 286</td>
+<td class="p-3 align-top text-left">Exact identity comparison removes this RP ID hash-substitution route</td>
+</tr>
+</tbody></table></div>
+<p class="text-sm my-2">The suffix-only row assumes fixed-width storage with an unambiguous reserved padding value for short RP IDs, such as a zero octet excluded from accepted hostname inputs. Otherwise add a cached-length field. The combined designs store the full original length, not merely the truncated suffix length. One byte suffices for the 0–253 ASCII-byte range considered here.</p>
+<h3 id="discoverable-credentials-and-existing-display-storage" class="text-lg font-semibold pt-4 border-t border-[var(--border)] text-[var(--foreground)]">Discoverable credentials and existing display storage</h3>
+<p class="text-sm my-2">For discoverable credentials, RP ID text retained for credential-management display can eliminate the need for a second suffix buffer. CTAP 2.3 §6.8.7 permits RP ID storage and truncation, requiring capacity of at least 32 bytes when RP IDs are stored. Its example algorithm retains short RP IDs completely and, for long ordinary domain IDs in a 32-byte buffer, stores a three-byte UTF-8 ellipsis followed by 29 actual suffix bytes. Scheme-bearing identifiers have different allocation behavior. <a href="https://fidoalliance.org/specs/fido-v2.3-ps-20260226/fido-client-to-authenticator-protocol-v2.3-ps-20260226.html" target="_blank" rel="noopener noreferrer" class="text-[var(--primary)] hover:underline">CTAP 2.3 §6.8.7</a></p>
+<p class="text-sm my-2">However, that section expressly forbids comparisons using truncated RP IDs. Reusing their retained suffix for this defense must therefore be described as a proposed specification change, not a currently permitted CTAP shortcut. A formatted display string is also distinct from its real suffix bytes; an ellipsis is not part of the RP ID.</p>
+<div class="overflow-x-auto rounded-xl border border-[var(--border)] my-3 shadow-sm">
+<table class="w-full border-collapse text-xs">
+<thead><tr class="bg-[var(--content)] border-b border-[var(--border)]">
+<th class="p-3 font-semibold align-bottom text-left">Existing credential metadata</th>
+<th class="p-3 font-semibold align-bottom text-left">Proposed defense</th>
+<th class="p-3 font-semibold align-bottom text-left">Incremental logical storage</th>
+</tr></thead><tbody class="divide-y divide-[var(--border)]">
+<tr>
+<td class="p-3 align-top text-left">Exact suffix already cached</td>
+<td class="p-3 align-top text-left">Reuse its actual RP ID bytes</td>
+<td class="p-3 align-top text-left">0 suffix bytes</td>
+</tr>
+<tr>
+<td class="p-3 align-top text-left">Exact suffix cached; original length absent</td>
+<td class="p-3 align-top text-left">Reuse suffix and enforce original length</td>
+<td class="p-3 align-top text-left">Typically 1 byte</td>
+</tr>
+<tr>
+<td class="p-3 align-top text-left">Exact suffix and original length already retained</td>
+<td class="p-3 align-top text-left">Enforce both</td>
+<td class="p-3 align-top text-left">Potentially 0 bytes</td>
+</tr>
+<tr>
+<td class="p-3 align-top text-left">Complete original RP ID already retained</td>
+<td class="p-3 align-top text-left">Exact full comparison</td>
+<td class="p-3 align-top text-left">Potentially 0 bytes</td>
+</tr>
+<tr>
+<td class="p-3 align-top text-left">No reusable RP ID text, including some non-discoverable designs</td>
+<td class="p-3 align-top text-left">Add length and n-byte suffix</td>
+<td class="p-3 align-top text-left">n + 1 bytes, excluding record overhead</td>
+</tr>
+</tbody></table></div>
+<p class="text-sm my-2">The stored display-string length is not the original RP ID length after truncation. Preserve the original normalized length separately at creation if it is unavailable. With the example 32-byte formatted cache, the existing 29-byte suffix could be reused with only that extra byte. An internal representation could instead retain raw suffix bytes and generate display decoration on enumeration; its external output must retain the required formatting, and the comparison prohibition still requires resolution.</p>
+<p class="text-sm my-2">Costs can be amortized per RP where the implementation already shares an RP metadata record across credentials. Do not assume every discoverable credential stores the same representation or that non-discoverable credentials have equivalent cached text. Existing truncated display data cannot reconstruct a lost original length.</p>
+<h3 id="length-and-suffix-effectiveness" class="text-lg font-semibold pt-4 border-t border-[var(--border)] text-[var(--foreground)]">Length and suffix effectiveness</h3>
+<p class="text-sm my-2">Length-only checking requires the requested RP ID to have the original length m. Over lowercase letters, digits, hyphen and dot, at most 38^m strings are possible. Excluding the original RP ID, the ideal-hash probability of any additional matching candidate is at most min(1, N/2^256), where N is the number of admissible alternatives. For lengths 16, 24, 32 and 40 bytes, the loose all-string bounds on this probability are approximately 2^-172, 2^-130, 2^-88 and 2^-46. Actual attacker-controlled hostname sets are smaller. These are existence estimates over an ideal hash, not per-attempt success rates or guarantees against structural cryptanalysis.</p>
+<p class="text-sm my-2">With length and an n-byte suffix enforced, a longer RP ID leaves at most k = m − n variable characters, giving N ≤ 38^k. If m ≤ n, compare the complete RP ID and its length. For a 40-byte RP ID, length alone allows at most about 2^210 strings; adding a 32-byte suffix reduces that bound to about 2^42, yielding an ideal-hash additional-match probability bounded by about 2^-214. Quantum search can accelerate a search over these candidates but cannot supply a missing preimage.</p>
+<p class="text-sm my-2">A suffix has a separate domain-control benefit when it includes the registrable domain and its preceding dot. For login.example.com, retaining .example.com forces matching hostnames beneath example.com; retaining only example.com also admits unrelated names such as evil-example.com. Public suffixes can span multiple labels, including private hosting suffixes. For a public suffix of p bytes and a registrant label of l bytes, retaining the preceding boundary requires n ≥ l + p + 2 when the RP ID has subdomains. A 32-byte suffix covers registrant labels up to 27 characters under .com, 25 under .co.uk, and 21 under .github.io. These are length thresholds, not measured deployment coverage. <a href="https://publicsuffix.org/learn/" target="_blank" rel="noopener noreferrer" class="text-[var(--primary)] hover:underline">Public Suffix List</a></p>
+<h3 id="compact-encoding-and-implementation" class="text-lg font-semibold pt-4 border-t border-[var(--border)] text-[var(--foreground)]">Compact encoding and implementation</h3>
+<p class="text-sm my-2">For canonical ASCII hostnames using a–z, 0–9, hyphen and dot, an exact six-bit symbol encoding retains floor(8B/6) characters in B payload bytes. A 24-byte payload holds 32 characters; a 32-byte payload holds 42. Adding the original-length byte gives 25 or 33 additional bytes respectively. Reserve padding codes and define an unambiguous decoding rule. Count IDNs after conversion to their canonical ASCII representation; define a fallback for inputs outside the supported encoding alphabet.</p>
+<p class="text-sm my-2">First reuse suitable RP ID metadata already retained for discoverable-credential management, subject to the specification change discussed above. Preserve the original-length byte if it is not already available. Where no suffix is cached, a 24–32 byte suffix payload is a possible budget; compact encoding increases the retained character count. The authenticator need not embed the PSL for literal suffix and length comparisons. Measure deployment coverage using representative RP IDs and current public-suffix rules.</p>
+<p class="text-sm my-2">Capture the metadata at credential creation and integrity-protect it with the credential source. Existing credentials need a safe migration path; an arbitrary later request is not sufficient evidence of the original RP ID. These mitigations affect credential scoping. They do not alter clientDataHash, replace collected-client-data validation, or independently establish CNSA approval.</p>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SECTION limits-of-the-post-quantum-claim -->
+    <!-- ===================================================================== -->
+    <section id="limits-of-the-post-quantum-claim" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 md:p-8 shadow-sm space-y-5 leading-relaxed">
+      <div class="border-b border-[var(--border)] pb-4">
+        
+        <h2 class="text-xl md:text-2xl font-bold text-[var(--foreground)] mt-1">Limits of the post quantum claim</h2>
+      </div>
+<p class="text-sm my-2"><strong>The 128-bit quantum figure applies to this hash-substitution route, not to the complete authentication system.</strong> A sufficiently capable quantum attacker with the credential public key could instead attack RSA or elliptic-curve credential signatures using Shor’s algorithm, bypassing both hash searches. Those signature families are not quantum resistant. <a href="https://csrc.nist.gov/News/2023/nist-releases-fips-186-5-and-sp-800-186" target="_blank" rel="noopener noreferrer" class="text-[var(--primary)] hover:underline">NIST digital signature guidance</a> <a href="https://arxiv.org/abs/quant-ph/9508027" target="_blank" rel="noopener noreferrer" class="text-[var(--primary)] hover:underline">Shor’s algorithm</a></p>
+<p class="text-sm my-2">Full post quantum authentication therefore also requires suitable credential signatures and protection of the surrounding transport and trust infrastructure. Browser compromise, overly broad origin acceptance, and signature forgery are separate attack routes with different costs.</p>
+<p class="text-sm my-2">The described MITM is a conditional cryptographic construction, not a demonstrated exploit. For the baseline hash-only scoping model, WebAuthn’s RP ID and client-data bindings impose approximately 256-bit classical and 128-bit quantum query resistance to this route. Correct origin validation remains a distinct barrier even if RP ID hash scoping were defeated.</p>
+    </section>
+  </main>
+
+  <footer class="max-w-6xl mx-auto mt-10 text-center text-xs text-[var(--muted-foreground)]">
+    Generated from <a href="./webauthn_rpid_hash_mitm_draft.md" class="text-[var(--primary)] hover:underline">webauthn_rpid_hash_mitm_draft.md</a> &middot; <a href="./index.html" class="text-[var(--primary)] hover:underline">&larr; Back to Index</a>
+  </footer>
+</body>
+</html>
