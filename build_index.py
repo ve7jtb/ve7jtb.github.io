@@ -88,6 +88,14 @@ def build_index():
           Quick Specification &amp; Report Directory
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+          <a href="#sec-webauthn-hash-mitm" class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] transition flex flex-col justify-between">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--primary)]">Draft Security Analysis</span>
+              <div class="font-semibold text-sm text-[var(--foreground)] mt-1">WebAuthn Hash Substitution MITM</div>
+              <p class="text-[var(--muted-foreground)] text-[11px] mt-1 line-clamp-2">RP ID and client-data bindings, quantum search costs, and low-storage mitigations.</p>
+            </div>
+          </a>
+
           <a href="#sec-pq-mail" class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] transition flex flex-col justify-between">
             <div>
               <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--primary)]">Experimental Mail Application</span>
@@ -226,6 +234,25 @@ def build_index():
     </header>
 
     <!-- Section 0: MTC Cryptographic Trust Chain Architecture -->
+    <section id="sec-webauthn-hash-mitm" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 md:p-8 shadow-sm space-y-6">
+      <div>
+        <div class="text-xs font-bold uppercase tracking-wider text-[var(--primary)] mb-2">Working Draft - 5 December 2026</div>
+        <h2 class="text-xl md:text-2xl font-bold text-[var(--foreground)]">
+          <a href="./webauthn_rpid_hash_mitm_draft.html" class="hover:underline">Hash Substitution MITM Resistance in WebAuthn</a>
+        </h2>
+        <p class="text-sm text-[var(--muted-foreground)] mt-3">
+          A conditional analysis of matching a victim RP ID hash and substituting collected client data while preserving a fresh challenge and an accepted origin. Covers classical and quantum search costs, multiple target domains, domain normalization and length limits, and authenticator length and suffix checks.
+        </p>
+        <p class="text-xs text-[var(--muted-foreground)] mt-2">
+          Discussion draft, not a demonstrated exploit or adopted specification. Includes incremental storage costs for discoverable credentials and the CTAP 2.3 restriction on comparing truncated RP IDs.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <a href="./webauthn_rpid_hash_mitm_draft.html" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition">Read Draft &rarr;</a>
+        <a href="./webauthn_rpid_hash_mitm_draft.md" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] transition">Markdown Source</a>
+      </div>
+    </section>
+
     <section id="sec-mtc-trust-chain" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 md:p-8 shadow-sm space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
         <div class="flex flex-wrap items-center gap-2">
