@@ -88,6 +88,14 @@ def build_index():
           Quick Specification &amp; Report Directory
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+          <a href="#sec-renewable-lms" class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] transition flex flex-col justify-between">
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--primary)]">Executive summary</span>
+              <div class="font-semibold text-sm text-[var(--foreground)] mt-1">Renewable LMS credentials</div>
+              <p class="text-[var(--muted-foreground)] text-[11px] mt-1 line-clamp-2">Post-quantum WebAuthn renewal on a microcontroller: performance, memory and safe key retirement.</p>
+            </div>
+          </a>
+
           <a href="#sec-webauthn-hash-mitm" class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] transition flex flex-col justify-between">
             <div>
               <span class="text-[10px] font-bold uppercase tracking-wider text-[var(--primary)]">Draft Security Analysis</span>
@@ -234,6 +242,25 @@ def build_index():
     </header>
 
     <!-- Section 0: MTC Cryptographic Trust Chain Architecture -->
+    <section id="sec-renewable-lms" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 md:p-8 shadow-sm space-y-6">
+      <div>
+        <div class="text-xs font-bold uppercase tracking-wider text-[var(--primary)] mb-2">Executive summary · 22 December 2026</div>
+        <h2 class="text-xl md:text-2xl font-bold text-[var(--foreground)]">
+          <a href="./renewable_lms_credentials.html" class="hover:underline">Renewable LMS credentials</a>
+        </h2>
+        <p class="text-sm text-[var(--muted-foreground)] mt-3">
+          The H5/W4 prototype prepared a replacement key while signing in an average of 384 ms for discoverable credentials and 357 ms for non-discoverable credentials on a Nordic nRF52840.
+        </p>
+        <p class="text-xs text-[var(--muted-foreground)] mt-2">
+          The report separates measured performance from storage estimates and explains why an authenticator needs confirmation before deleting the old key.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <a href="./renewable_lms_credentials.html" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition">Read summary &rarr;</a>
+        <a href="./renewable_lms_credentials.md" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] transition">Markdown Source</a>
+      </div>
+    </section>
+
     <section id="sec-webauthn-hash-mitm" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-6 md:p-8 shadow-sm space-y-6">
       <div>
         <div class="text-xs font-bold uppercase tracking-wider text-[var(--primary)] mb-2">Working Draft - 5 December 2026</div>

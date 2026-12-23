@@ -308,6 +308,17 @@ def parse_blocks(lines):
 # ---------------------------------------------------------------- page specs -
 DOCUMENT_CONFIGS = {
 
+    "renewable_lms_credentials": {
+        "title": "Renewable LMS credentials — Executive summary",
+        "badges": [
+            ("Engineering report", "bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold"),
+            ("WebAuthn prototype", "bg-[var(--secondary)] text-[var(--secondary-foreground)]"),
+            ("HSS/LMS H5/W4", "bg-[var(--secondary)] text-[var(--secondary-foreground)]"),
+        ],
+        "desc": "Can a small authenticator renew a post-quantum credential before it runs out of signatures? The prototype met its average signing and RAM targets. Safe retirement and secure storage remain open.",
+        "render_lead": True,
+        "section_id_fn": lambda num, title: f"section-{num}" if num else slug(title),
+    },
     "webauthn_rpid_hash_mitm_draft": {
         "title": "Draft: Hash Substitution MITM Resistance in WebAuthn",
         "badges": [
